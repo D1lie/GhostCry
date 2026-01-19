@@ -2,19 +2,47 @@ from cryptography.fernet import Fernet, InvalidToken
 from colorama import Fore, Style, init
 import os
 import time
+from prompt_toolkit import prompt
+from prompt_toolkit.completion import WordCompleter
+from prompt_toolkit.styles import Style as PTStyle
 
 init(autoreset=True)
 
-CUSTOM_EXT = ".zex"
+CUSTOM_EXT = ".cry"
+
+# ---------------- File Selector using prompt_toolkit ----------------
+def select_file():
+    files = [f for f in os.listdir('.') if os.path.isfile(f)]
+    if not files:
+        print(Fore.RED + "[-] No files in current directory.")
+        return None
+
+    file_completer = WordCompleter(files, ignore_case=True, sentence=True)
+
+    # Define prompt_toolkit style
+    style = PTStyle.from_dict({
+        'prompt': 'ansiblue bold',  # Blue bold prompt
+    })
+
+    filename = prompt([('class:prompt', 'Select file: ')],
+                      completer=file_completer,
+                      style=style)
+    if os.path.exists(filename):
+        return filename
+    else:
+        print(Fore.RED + "[-] File not found.")
+        return select_file()
+# --------------------------------------------------------------------
 
 def banner():
     print(Fore.CYAN + Style.BRIGHT + """
- ███████╗███████╗██╗  ██╗
- ╚══███╔╝██╔════╝╚██╗██╔╝
-   ███╔╝ █████╗   ╚███╔╝ 
-  ███╔╝  ██╔══╝   ██╔██╗ 
- ███████╗███████╗██╔╝ ██╗
- ╚══════╝╚══════╝╚═╝  ╚═╝
+ ██████╗ ██╗  ██╗ ██████╗ ███████╗████████╗ ██████╗██████╗ ██╗   ██╗
+██╔════╝ ██║  ██║██╔═══██╗██╔════╝╚══██╔══╝██╔════╝██╔══██╗╚██╗ ██╔╝
+██║  ███╗███████║██║   ██║███████╗   ██║   ██║     ██████╔╝ ╚████╔╝ 
+██║   ██║██╔══██║██║   ██║╚════██║   ██║   ██║     ██╔══██╗  ╚██╔╝  
+╚██████╔╝██║  ██║╚██████╔╝███████║   ██║   ╚██████╗██║  ██║   ██║    
+ ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ╚═╝    ╚═════╝╚═╝  ╚═╝   ╚═╝   
+
     Secure File Crypto Tool
     """)
 
@@ -29,23 +57,14 @@ def get_choice():
     while True:
         print(Fore.GREEN + "[1] Encrypt File")
         print(Fore.GREEN + "[2] Decrypt File\n")
-        choice = input(Fore.WHITE + "Select option (1/2): ").strip()
+        choice = input("Select option (1/2): ").strip()
         if choice in ["1", "2"]:
             return choice
         print(Fore.RED + "[-] Invalid option. Try again.\n")
 
-def get_file():
-    while True:
-        filename = input(Fore.WHITE + "Enter file name: ").strip()
-        if os.path.exists(filename):
-            return filename
-        print(Fore.RED + "[-] File not found. Enter correct file.\n")
-
 def ask_delete():
     while True:
-        ans = input(
-            Fore.YELLOW + "Delete original file after encryption? (y/n): "
-        ).strip().lower()
+        ans = input(Fore.YELLOW + "Delete original file after encryption? (y/n): ").strip().lower()
         if ans in ["y", "n"]:
             return ans == "y"
         print(Fore.RED + "[-] Please enter y or n.\n")
@@ -54,7 +73,9 @@ def main():
     banner()
 
     choice = get_choice()
-    filename = get_file()
+    filename = select_file()
+    if not filename:
+        return
 
     try:
         # ---------------- ENCRYPT ----------------
@@ -78,7 +99,6 @@ def main():
             print(Fore.YELLOW + Style.BRIGHT + "\n[!] SAVE THIS KEY SAFELY:")
             print(Fore.WHITE + key.decode())
 
-            # ---- DELETE ORIGINAL FILE (OPTIONAL) ----
             if ask_delete():
                 os.remove(filename)
                 print(Fore.RED + "[!] Original file deleted securely")
@@ -86,7 +106,7 @@ def main():
         # ---------------- DECRYPT ----------------
         else:
             while True:
-                key = input(Fore.WHITE + "Enter decryption key: ").encode()
+                key = input("Enter decryption key: ").encode()
                 try:
                     cipher = Fernet(key)
                     break
