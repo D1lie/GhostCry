@@ -102,4 +102,4 @@ pip install cryptography colorama
 This project is intended for **defensive security and data protection only**.
 Use responsibly and only on files you own or are authorized to protect.
 
----
+---# GhostCry
